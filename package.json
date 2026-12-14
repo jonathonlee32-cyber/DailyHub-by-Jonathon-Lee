@@ -1,0 +1,24 @@
+{
+  "name": "dailyhub",
+  "version": "0.0.1",
+  "description": "DailyHub v0.0.1 — 面向厦门大学信息学院学生的本地优先个人科研与事务操作系统",
+  "type": "module",
+  "main": "server.mjs",
+  "scripts": {
+    "start": "node server.mjs",
+    "dev": "node --watch server.mjs"
+  },
+  "engines": {
+    "node": ">=18.0.0"
+  },
+  "keywords": [
+    "personal-os",
+    "local-first",
+    "research",
+    "tasks",
+    "calendar",
+    "xmu"
+  ],
+  "author": "Jonathon Lee",
+  "license": "MIT"
+}

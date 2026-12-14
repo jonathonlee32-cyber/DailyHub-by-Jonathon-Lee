@@ -1,0 +1,8 @@
+# 本地个人数据文件（默认不提交到公共仓库，保护隐私）
+data/
+
+# Node & 系统临时文件
+node_modules/
+.DS_Store
+Thumbs.db
+*.log

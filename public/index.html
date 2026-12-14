@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>DailyHub — 个人科研与事务工作台</title>
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <div id="app" class="app-shell">
+    <!-- 左侧导航栏 -->
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="brand-logo">DH</div>
+        <div class="brand-text">
+          <div class="brand-name">DailyHub <span class="version-pill">v0.0.1</span></div>
+          <div class="brand-sub">厦大信息学院 · 个人工作台</div>
+        </div>
+      </div>
+
+      <div class="sidebar-quick-actions">
+        <button id="btn-quick-task" class="btn btn-primary btn-full">+ 新建任务</button>
+      </div>
+
+      <nav class="nav-list" id="nav-list">
+        <div class="nav-group-label">工作流</div>
+        <button class="nav-item active" data-view="dashboard">
+          <span class="nav-icon">☀️</span>
+          <span>今日工作台</span>
+        </button>
+        <button class="nav-item" data-view="calendar">
+          <span class="nav-icon">📅</span>
+          <span>日历视图</span>
+        </button>
+        <button class="nav-item" data-view="projects">
+          <span class="nav-icon">🧭</span>
+          <span>项目与课题</span>
+        </button>
+        <button class="nav-item" data-view="tasks">
+          <span class="nav-icon">✅</span>
+          <span>全部任务</span>
+        </button>
+
+        <div class="nav-group-label">科研与知识资产</div>
+        <button class="nav-item" data-view="papers">
+          <span class="nav-icon">📄</span>
+          <span>待读论文</span>
+        </button>
+        <button class="nav-item" data-view="ideas">
+          <span class="nav-icon">💡</span>
+          <span>灵感 Idea</span>
+        </button>
+        <button class="nav-item" data-view="playbooks">
+          <span class="nav-icon">📋</span>
+          <span>经验卡 / 流程</span>
+        </button>
+        <button class="nav-item" data-view="prompts">
+          <span class="nav-icon">✨</span>
+          <span>提示词库</span>
+        </button>
+      </nav>
+
+      <div class="sidebar-areas">
+        <div class="nav-group-label">领域 Area</div>
+        <div id="sidebar-area-list" class="area-mini-list"></div>
+      </div>
+
+      <div class="sidebar-footer">
+        <button id="btn-sync-modal" class="footer-btn" title="本地存储与云端同步预留设置">
+          <span class="status-dot"></span>
+          <span id="sync-status-text">本地优先</span>
+        </button>
+        <button id="btn-theme-toggle" class="footer-icon-btn" title="切换浅色/深色主题">◐</button>
+      </div>
+    </aside>
+
+    <!-- 主内容区 -->
+    <main class="main-area">
+      <header class="topbar">
+        <div class="topbar-left">
+          <h1 id="view-title" class="view-title">今日工作台</h1>
+          <span id="view-subtitle" class="view-subtitle"></span>
+        </div>
+        <div class="topbar-right">
+          <div class="search-box">
+            <span class="search-icon">🔍</span>
+            <input id="global-search" type="search" placeholder="搜索任务、课题、论文、经验卡、提示词..." />
+          </div>
+        </div>
+      </header>
+
+      <div id="main-content" class="main-content">
+        <!-- 动态渲染 -->
+      </div>
+    </main>
+
+    <!-- 右侧任务详情抽屉（聚合子任务、一键入口、经验卡、提示词） -->
+    <aside id="task-drawer" class="drawer hidden">
+      <div class="drawer-header">
+        <span class="drawer-badge">任务工作台</span>
+        <div class="drawer-header-actions">
+          <button id="btn-edit-drawer-task" class="btn btn-ghost btn-sm">编辑</button>
+          <button id="btn-close-drawer" class="icon-close" aria-label="关闭">✕</button>
+        </div>
+      </div>
+      <div id="drawer-body" class="drawer-body"></div>
+    </aside>
+  </div>
+
+  <!-- 通用弹窗 -->
+  <div id="modal-overlay" class="modal-overlay hidden">
+    <div class="modal-card" id="modal-card">
+      <div class="modal-header">
+        <h2 id="modal-title" class="modal-title"></h2>
+        <button id="btn-close-modal" class="icon-close" aria-label="关闭">✕</button>
+      </div>
+      <div id="modal-body" class="modal-body"></div>
+    </div>
+  </div>
+
+  <!-- 全局轻提示 -->
+  <div id="toast-container" class="toast-container"></div>
+
+  <script type="module" src="/js/app.js"></script>
+</body>
+</html>
