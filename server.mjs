@@ -137,8 +137,24 @@ const server = http.createServer(async (req, res) => {
   }
 });
 
+server.on('error', (err) => {
+  if (err.code === 'EADDRINUSE') {
+    console.error(`\n  [错误] 端口 ${PORT} 已被占用，DailyHub 可能已在运行中。`);
+    console.error(`  请直接打开浏览器访问: http://${HOST}:${PORT}`);
+    console.error(`  或设置其他端口运行，例如: set PORT=3457 && node server.mjs\n`);
+  } else {
+    console.error('\n  [启动失败]', err.message, '\n');
+  }
+  process.exit(1);
+});
+
 server.listen(PORT, HOST, () => {
+  const url = `http://${HOST}:${PORT}`;
   console.log(`\n  DailyHub v0.0.1 已启动（本地优先模式）`);
-  console.log(`  访问地址: http://${HOST}:${PORT}`);
+  console.log(`  访问地址: ${url}`);
   console.log(`  数据文件: ${DATA_FILE}\n`);
+
+  if (process.env.AUTO_OPEN === '1') {
+    openLocalTarget(url, 'url');
+  }
 });

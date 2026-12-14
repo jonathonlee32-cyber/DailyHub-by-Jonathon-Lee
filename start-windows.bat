@@ -1,21 +1,28 @@
 @echo off
-chcp 65001 >nul
-title DailyHub v0.0.1 — 个人科研与事务工作台
+setlocal
+title DailyHub v0.0.1
+cd /d "%~dp0"
 
 where node >nul 2>nul
-if %errorlevel% neq 0 (
-  echo [错误] 未检测到 Node.js，请先前往 https://nodejs.org/ 安装 Node.js (v18+)。
+if errorlevel 1 (
+  echo.
+  echo [ERROR] Node.js was not found in PATH.
+  echo Please install Node.js v18 or later from: https://nodejs.org/
+  echo.
   pause
   exit /b 1
 )
 
 echo ========================================================
-echo   DailyHub v0.0.1 正在启动（本地优先模式）...
-echo   访问地址: http://127.0.0.1:3456
-echo   提示: 保持此窗口运行，关闭窗口将停止本地服务。
+echo   DailyHub v0.0.1 - Local-First Personal Workspace
+echo   URL: http://127.0.0.1:3456
+echo   Keep this window open while using DailyHub.
+echo   Press Ctrl+C or close this window to stop the server.
 echo ========================================================
 echo.
 
-start "" http://127.0.0.1:3456
+set AUTO_OPEN=1
 node "%~dp0server.mjs"
+echo.
+echo Server exited. Press any key to close...
 pause
