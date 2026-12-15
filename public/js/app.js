@@ -1469,10 +1469,11 @@ function openTaskModal(existingTask = null, defaults = {}) {
 
   function renderResRows() {
     const listEl = modalBody.querySelector('#resource-editor-list');
+    const canPick = api.isNativeDesktop();
     listEl.innerHTML = resList
       .map(
         (r, idx) => `
-      <div style="display:grid;grid-template-columns:100px 130px 1fr 32px;gap:6px;align-items:center;">
+      <div style="display:grid;grid-template-columns:100px 120px 1fr ${canPick && r.type !== 'url' ? '56px ' : ''}32px;gap:6px;align-items:center;">
         <select class="form-select" data-res-type="${idx}" style="padding:6px 8px;font-size:12px;">
           <option value="folder" ${r.type === 'folder' ? 'selected' : ''}>📁 文件夹</option>
           <option value="pdf" ${r.type === 'pdf' ? 'selected' : ''}>📖 本地PDF</option>
@@ -1481,6 +1482,7 @@ function openTaskModal(existingTask = null, defaults = {}) {
         </select>
         <input class="form-input" data-res-label="${idx}" value="${escapeHtml(r.label)}" placeholder="入口名称" style="padding:6px 8px;font-size:12px;" />
         <input class="form-input" data-res-target="${idx}" value="${escapeHtml(r.target)}" placeholder="D:\\路径 或 https://..." style="padding:6px 8px;font-size:12px;" />
+        ${canPick && r.type !== 'url' ? `<button type="button" class="btn btn-sm" data-res-pick="${idx}" style="padding:5px 6px;">选择</button>` : ''}
         <button type="button" class="icon-close" data-res-del="${idx}">✕</button>
       </div>
     `
@@ -1488,13 +1490,30 @@ function openTaskModal(existingTask = null, defaults = {}) {
       .join('');
 
     listEl.querySelectorAll('[data-res-type]').forEach((el) => {
-      el.addEventListener('change', () => (resList[Number(el.dataset.resType)].type = el.value));
+      el.addEventListener('change', () => {
+        resList[Number(el.dataset.resType)].type = el.value;
+        renderResRows();
+      });
     });
     listEl.querySelectorAll('[data-res-label]').forEach((el) => {
       el.addEventListener('input', () => (resList[Number(el.dataset.resLabel)].label = el.value));
     });
     listEl.querySelectorAll('[data-res-target]').forEach((el) => {
       el.addEventListener('input', () => (resList[Number(el.dataset.resTarget)].target = el.value));
+    });
+    listEl.querySelectorAll('[data-res-pick]').forEach((el) => {
+      el.addEventListener('click', async () => {
+        const idx = Number(el.dataset.resPick);
+        const picked = await api.pickPath(resList[idx].type);
+        if (picked) {
+          resList[idx].target = picked;
+          if (!resList[idx].label) {
+            const parts = picked.split(/[\\/]/);
+            resList[idx].label = parts[parts.length - 1] || picked;
+          }
+          renderResRows();
+        }
+      });
     });
     listEl.querySelectorAll('[data-res-del]').forEach((el) => {
       el.addEventListener('click', () => {
@@ -1614,7 +1633,10 @@ function openProjectModal(existing = null) {
 
       <div class="form-group">
         <label class="form-label">本地项目文件夹路径（一键打开）</label>
-        <input class="form-input" name="folderPath" value="${escapeHtml(p.folderPath || '')}" placeholder="例如：D:\\Research\\EdgeVLM-Lite" />
+        <div class="input-with-picker">
+          <input class="form-input" id="proj-folder-input" name="folderPath" value="${escapeHtml(p.folderPath || '')}" placeholder="例如：D:\\Research\\EdgeVLM-Lite" />
+          ${api.isNativeDesktop() ? '<button type="button" class="btn btn-sm" id="btn-pick-proj-folder">📂 选择</button>' : ''}
+        </div>
       </div>
 
       <div class="form-group">
@@ -1631,6 +1653,10 @@ function openProjectModal(existing = null) {
   );
 
   document.getElementById('btn-cancel-modal')?.addEventListener('click', closeModal);
+  document.getElementById('btn-pick-proj-folder')?.addEventListener('click', async () => {
+    const picked = await api.pickPath('folder');
+    if (picked) document.getElementById('proj-folder-input').value = picked;
+  });
   document.getElementById('proj-form')?.addEventListener('submit', async (e) => {
     e.preventDefault();
     const fd = new FormData(e.target);
@@ -1704,7 +1730,10 @@ function openPaperModal(existing = null) {
 
       <div class="form-group">
         <label class="form-label">本地 PDF 文件路径（点击直接调用系统 PDF 阅读器打开）</label>
-        <input class="form-input" name="localPdfPath" value="${escapeHtml(p.localPdfPath || '')}" placeholder="例如：D:\\Research\\Papers\\paper.pdf" />
+        <div class="input-with-picker">
+          <input class="form-input" id="paper-pdf-input" name="localPdfPath" value="${escapeHtml(p.localPdfPath || '')}" placeholder="例如：D:\\Research\\Papers\\paper.pdf" />
+          ${api.isNativeDesktop() ? '<button type="button" class="btn btn-sm" id="btn-pick-paper-pdf">📄 选择</button>' : ''}
+        </div>
       </div>
 
       <div class="form-group">
@@ -1721,6 +1750,10 @@ function openPaperModal(existing = null) {
   );
 
   document.getElementById('btn-cancel-modal')?.addEventListener('click', closeModal);
+  document.getElementById('btn-pick-paper-pdf')?.addEventListener('click', async () => {
+    const picked = await api.pickPath('pdf');
+    if (picked) document.getElementById('paper-pdf-input').value = picked;
+  });
   document.getElementById('paper-form')?.addEventListener('submit', async (e) => {
     e.preventDefault();
     const fd = new FormData(e.target);
@@ -1914,12 +1947,14 @@ function openPromptModal(existing = null) {
 }
 
 async function openSyncModal() {
-  const status = await api.getSyncStatus();
+  const [status, info] = await Promise.all([api.getSyncStatus(), api.getAppInfo().catch(() => ({}))]);
+  const runtimeLabel = api.isNativeDesktop() ? 'Tauri 2.0 独立应用（原生窗口）' : '本地 Web 服务模式';
   openModal(
     '本地存储与云端同步设置（预留接口）',
     `
     <div style="margin-bottom:14px;padding:12px;border-radius:10px;background:var(--bg-subtle);font-size:12.5px;">
-      <div><strong>当前模式：</strong>本地优先（Local-First），所有数据实时保存在本机 <code>data/dailyhub.json</code></div>
+      <div><strong>当前模式：</strong>${escapeHtml(runtimeLabel)} · Local-First</div>
+      <div style="margin-top:4px;color:var(--text-secondary);word-break:break-all;">数据文件：<code>${escapeHtml(info.dataFile || 'data/dailyhub.json')}</code></div>
       <div style="margin-top:4px;color:var(--text-secondary);">最近本地更新：${escapeHtml(status.localUpdatedAt || '-')} · 最近云同步：${escapeHtml(status.lastSyncAt || '尚未同步')}</div>
     </div>
 
@@ -2039,10 +2074,16 @@ async function openSyncModal() {
 async function init() {
   applyTheme();
 
+  const sidebarEl = document.querySelector('.sidebar');
+  document.getElementById('btn-mobile-menu')?.addEventListener('click', () => {
+    sidebarEl?.classList.toggle('mobile-open');
+  });
+
   document.querySelectorAll('#nav-list .nav-item').forEach((btn) => {
     btn.addEventListener('click', () => {
       state.view = btn.dataset.view;
       state.filterAreaId = 'all';
+      sidebarEl?.classList.remove('mobile-open');
       renderAll();
     });
   });

@@ -1,24 +1,36 @@
 {
   "name": "dailyhub",
-  "version": "0.0.1",
-  "description": "DailyHub v0.0.1 — 面向厦门大学信息学院学生的本地优先个人科研与事务操作系统",
+  "version": "0.0.2",
+  "description": "DailyHub v0.0.2 — 基于 Tauri 2.0 的本地优先个人科研与事务工作台（支持 Windows 独立窗口与 Android）",
   "type": "module",
   "main": "server.mjs",
   "scripts": {
-    "start": "node server.mjs",
-    "dev": "node --watch server.mjs"
+    "tauri": "tauri",
+    "dev": "tauri dev",
+    "build": "tauri build",
+    "android:init": "tauri android init",
+    "android:dev": "tauri android dev",
+    "android:build": "tauri android build",
+    "dev:web": "node server.mjs",
+    "start": "node server.mjs"
   },
   "engines": {
     "node": ">=18.0.0"
   },
   "keywords": [
+    "tauri",
     "personal-os",
     "local-first",
     "research",
     "tasks",
     "calendar",
-    "xmu"
+    "xmu",
+    "android",
+    "windows"
   ],
   "author": "Jonathon Lee",
-  "license": "MIT"
+  "license": "MIT",
+  "devDependencies": {
+    "@tauri-apps/cli": "^2.5.0"
+  }
 }

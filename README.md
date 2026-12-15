@@ -1,78 +1,60 @@
-# DailyHub v0.0.1
+# DailyHub v0.0.2 (Tauri 2.0)
 
 > 面向**厦门大学信息学院（AI 与计算机大类）**学生的本地优先（Local-First）个人科研与事务工作台。
-
-DailyHub 不是普通的 Todo List，而是一套将**任务内容**与**完成任务所需的入口（网页、本地 PDF、本地文件夹）、经验卡注意事项、常用提示词**聚合在一起的个人操作系统。
+> v0.0.2 已全面重构为 **Tauri 2.0** 跨平台原生架构：支持 **Windows 独立桌面窗口**（无浏览器地址栏、无黑框）与 **Android 独立 App**。
 
 ---
 
-## 核心功能（v0.0.1）
+## v0.0.2 重构亮点
+
+- **Tauri 2.0 独立桌面窗口**：基于 Rust + 系统原生 WebView2，双击直接以独立桌面应用窗口打开，发布者元信息内置为 `Jonathon Lee`，包体积轻量（约 5~10 MB）。
+- **原生文件 / 文件夹选择对话框**：新增项目目录、任务工作入口、待读论文 PDF 时，可直接点击 **「选择」** 呼出系统文件选择框，不再需要手动复制路径。
+- **Android 移动端就绪**：内置 Tauri 2.0 `mobile_entry_point` 与移动端响应式抽屉导航，支持通过 `tauri android build` 或 GitHub Actions 编译独立 `.apk`。
+- **云端同步原生化**：Rust 后端内置标准 REST 云同步协议（`PUT`/`GET`），桌面端与 Android 端共享同一套数据格式。
+
+---
+
+## 核心功能
 
 1. **统一分层信息架构**
    - `领域 Area` → `项目 Project` → `里程碑 Milestone` → `任务 Task` → `子任务 Subtask`
-   - 预置贴合厦门大学信息学院大一学习与学生工作场景的 6 大领域：
-     - **科研与课题**：论文长标题 + 简称、目标会议、摘要/全文截止倒计时、会议官网、本地课题目录
-     - **课程与专业**：AI 与计算机大类核心课程作业与实验
-     - **开源鸿蒙俱乐部**：厦门大学开源鸿蒙技术俱乐部财务负责人工作（预算、发票、报销）
-     - **艺术团综合部**：厦门大学艺术团翔安分团综合部行政与场地审批盖章
-     - **翔安交响乐团**：厦门大学翔安校区学生交响乐团指挥、排练与演出筹备
-     - **日常与杂务**：报销、盖章、材料提交等日常高频琐事
-
-2. **一键直达“工作入口”**
-   - 任务、项目与论文均可挂载多个入口：**网页链接**、**本地 PDF 文件**、**本地文件夹**。
-   - 在 Windows 下点击即可直接调用系统默认浏览器、本地 PDF 阅读器或资源管理器打开对应目录，无需再层层翻找文件夹。
-
-3. **经验卡 / 流程卡（Playbook）与标签智能联动**
-   - 为重复事务（如财务报销必带材料、翔安校区场地审批盖章、交响乐团排练前检查、论文精读三遍法）建立经验卡并绑定标签。
-   - **新增任务选中对应标签时，下方自动浮现注意事项；在任务工作台抽屉中也会自动聚合展示**，再也不用临时翻备忘录。
-
-4. **提示词库（Prompt）——独立一等对象**
-   - 支持自定义、分类管理常用 AI 提示词，支持绑定到任务或标签。
-   - 打开任务详情抽屉时自动显示关联提示词，支持**一键复制**。
-
-5. **日历视图 & DDL 倒计时**
-   - 今日工作台顶部自动聚合会议摘要截止、最终截止与高优任务倒计时。
-   - 月历视图按领域颜色展示每日任务与 DDL，右侧固定当日详情栏，支持点击日期直接新建当日任务。
-
-6. **待读论文 & 临时 Idea 池**
-   - **待读论文**：支持管理论文简称/全称、会议、状态（待读/精读中/已读）、网页链接与本地 PDF 路径（一键打开）。
-   - **灵感 Idea**：随时记录灵感，支持一键转化为正式任务。
-
-7. **本地优先 + 预留云端同步接口**
-   - 所有数据默认实时保存在本机 `data/dailyhub.json`（已加入 `.gitignore`，保护隐私），支持导出/导入 JSON 备份。
-   - 后端与前端均已预留标准云端同步接口（`/api/sync/status`、`/api/sync/config`、`/api/sync/push`、`/api/sync/pull`），后续可直接对接自建 REST、Supabase 或 Cloudflare Workers。
+   - 预置 6 大厦大专属领域：科研与课题、课程与专业（AI与计算机大类）、开源鸿蒙技术俱乐部（财务负责人）、艺术团翔安分团综合部（行政工作）、翔安校区学生交响乐团（指挥与活动安排）、日常与杂务（报销/盖章）。
+2. **一键直达“工作入口”**：网页链接、本地 PDF、本地文件夹直接调用系统默认应用打开。
+3. **经验卡 / 流程卡（Playbook）与标签联动**：新建/查看任务选中标签时自动浮现对应注意事项清单。
+4. **独立提示词库（Prompt）**：自定义常用提示词，与任务联动并支持一键复制。
+5. **日历视图 & DDL 倒计时**：月历按领域颜色展示任务与会议/活动 DDL，右侧固定当日详情面板。
+6. **待读论文 & 临时 Idea 池**：论文阅读状态跟踪、PDF 一键阅读、灵感一键转任务。
 
 ---
 
-## 如何运行（Windows / Linux / macOS）
+## 构建与运行指南
 
-### 前置条件
-- 安装 [Node.js](https://nodejs.org/)（v18 及以上，**零第三方依赖，无需 `npm install`**）
+### 1. 自动构建（推荐：GitHub Actions 一键出 Windows `.exe` 与 Android `.apk`）
+仓库已配置 `.github/workflows/build-tauri.yml`。每次推送到 `main`（或在 GitHub 仓库 **Actions** 页面手动点击 **Run workflow**），云端会自动构建并产出：
+- **Windows x64**：独立 `dailyhub.exe` 与中文 NSIS 安装包（发布者：`Jonathon Lee`）
+- **Android arm64**：独立 `.apk` 安装包
 
-### Windows 打开方式（推荐）
-1. 克隆或下载本仓库到本地：
-   ```bash
-   git clone https://github.com/jonathonlee32-cyber/DailyHub-by-Jonathon-Lee.git
-   cd DailyHub-by-Jonathon-Lee
-   ```
-2. **双击根目录下的 `start-windows.bat`**，会自动启动本地服务并在默认浏览器打开 `http://127.0.0.1:3456`。
+### 2. 本地桌面端开发与编译（Windows / Linux / macOS）
+前置依赖：Node.js v18+、Rust stable（[rustup.rs](https://rustup.rs/)）。
 
-### 命令行通用方式（Windows / Linux / macOS）
 ```bash
-npm start
-# 或
-node server.mjs
+npm install
+# 开发模式（独立窗口热启动）
+npm run dev
+# 编译生产版独立窗口应用与安装包
+npm run build
 ```
-然后在浏览器访问：`http://127.0.0.1:3456`
 
-> 如需更换端口，可设置环境变量 `PORT`（例如 `PORT=4000 node server.mjs`）。
+### 3. 本地 Android 编译
+前置依赖：Android Studio / Android SDK & NDK、Rust Android targets。
 
----
+```bash
+npm run android:init
+npm run android:build
+```
 
-## 预留云端同步协议说明
-
-当你后续搭建云端同步服务时，只需实现以下标准 HTTP JSON 接口，并在应用左下角 **「本地优先 → 云端同步设置」** 中填入 Endpoint 与 Token：
-
-- `PUT <endpoint>`：接收 `{ schemaVersion, pushedAt, payload }`，保存最新快照
-- `GET <endpoint>`：返回 `{ payload }`（或直接返回 DailyHub 数据对象）
-- 鉴权头：`Authorization: Bearer <apiKey>`（可选）
+### 4. 轻量浏览器预览模式（无需 Rust）
+```bash
+npm run dev:web
+```
+浏览器访问 `http://127.0.0.1:3456`。

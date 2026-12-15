@@ -6,13 +6,19 @@ import { LocalStorageEngine } from './src/storage.mjs';
 import { openLocalTarget } from './src/launcher.mjs';
 import { CloudSyncService } from './src/sync-provider.mjs';
 
-const __filename = fileURLToPath(import.meta.url);
-const __dirname = path.dirname(__filename);
+const IS_PKG = Boolean(process.pkg);
+const RUNTIME_DIR = typeof __dirname !== 'undefined'
+  ? __dirname
+  : path.dirname(fileURLToPath(import.meta.url));
+const APP_ROOT = fs.existsSync(path.join(RUNTIME_DIR, 'public'))
+  ? RUNTIME_DIR
+  : path.resolve(RUNTIME_DIR, '..');
 
 const PORT = Number(process.env.PORT || 3456);
 const HOST = process.env.HOST || '127.0.0.1';
-const PUBLIC_DIR = path.join(__dirname, 'public');
-const DATA_FILE = path.join(__dirname, 'data', 'dailyhub.json');
+const PUBLIC_DIR = path.join(APP_ROOT, 'public');
+const DATA_BASE_DIR = IS_PKG ? path.dirname(process.execPath) : APP_ROOT;
+const DATA_FILE = path.join(DATA_BASE_DIR, 'data', 'dailyhub.json');
 
 const storage = new LocalStorageEngine(DATA_FILE);
 const syncService = new CloudSyncService(storage);
@@ -58,7 +64,7 @@ function serveStatic(reqPath, res) {
   if (!fs.existsSync(resolved) || fs.statSync(resolved).isDirectory()) {
     const fallback = path.join(PUBLIC_DIR, 'index.html');
     res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
-    fs.createReadStream(fallback).pipe(res);
+    res.end(fs.readFileSync(fallback));
     return;
   }
 
@@ -67,7 +73,7 @@ function serveStatic(reqPath, res) {
     'Content-Type': MIME_TYPES[ext] || 'application/octet-stream',
     'Cache-Control': 'no-cache'
   });
-  fs.createReadStream(resolved).pipe(res);
+  res.end(fs.readFileSync(resolved));
 }
 
 const server = http.createServer(async (req, res) => {
@@ -81,7 +87,7 @@ const server = http.createServer(async (req, res) => {
       return sendJson(res, 200, {
         ok: true,
         app: 'DailyHub',
-        version: '0.0.1',
+        version: '0.0.2',
         platform: process.platform,
         dataFile: DATA_FILE
       });
@@ -150,11 +156,11 @@ server.on('error', (err) => {
 
 server.listen(PORT, HOST, () => {
   const url = `http://${HOST}:${PORT}`;
-  console.log(`\n  DailyHub v0.0.1 已启动（本地优先模式）`);
+  console.log(`\n  DailyHub v0.0.2 已启动（本地优先 Web 预览模式）`);
   console.log(`  访问地址: ${url}`);
   console.log(`  数据文件: ${DATA_FILE}\n`);
 
-  if (process.env.AUTO_OPEN === '1') {
+  if (process.env.AUTO_OPEN === '1' || (IS_PKG && process.env.AUTO_OPEN !== '0')) {
     openLocalTarget(url, 'url');
   }
 });

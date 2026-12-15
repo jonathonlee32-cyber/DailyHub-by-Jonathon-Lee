@@ -1,0 +1,48 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "DailyHub",
+  "version": "0.0.2",
+  "identifier": "com.jonathonlee.dailyhub",
+  "build": {
+    "frontendDist": "../public"
+  },
+  "app": {
+    "withGlobalTauri": true,
+    "windows": [
+      {
+        "title": "DailyHub v0.0.2 — 个人科研与事务工作台",
+        "width": 1280,
+        "height": 840,
+        "minWidth": 900,
+        "minHeight": 620,
+        "resizable": true,
+        "fullscreen": false,
+        "center": true
+      }
+    ],
+    "security": {
+      "csp": null
+    }
+  },
+  "bundle": {
+    "active": true,
+    "targets": "all",
+    "publisher": "Jonathon Lee",
+    "copyright": "Copyright (c) 2026 Jonathon Lee",
+    "shortDescription": "面向厦门大学信息学院学生的本地优先个人科研与事务工作台",
+    "longDescription": "DailyHub 是一套基于 Tauri 2.0 的本地优先个人科研与事务操作系统，支持课题与论文进度、待读论文 PDF 一键打开、经验卡标签联动、独立提示词库、日历与 DDL 倒计时，并预留云端同步接口。",
+    "icon": [
+      "icons/32x32.png",
+      "icons/128x128.png",
+      "icons/128x128@2x.png",
+      "icons/icon.ico"
+    ],
+    "windows": {
+      "nsis": {
+        "displayLanguageSelector": false,
+        "languages": ["SimpChinese", "English"],
+        "installMode": "currentUser"
+      }
+    }
+  }
+}
