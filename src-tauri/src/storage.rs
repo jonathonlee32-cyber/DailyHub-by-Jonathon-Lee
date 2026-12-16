@@ -32,7 +32,7 @@ pub fn write_data(app: &AppHandle, mut data: Value) -> Result<Value, String> {
             .entry("meta")
             .or_insert_with(|| serde_json::json!({}));
         if let Some(meta_obj) = meta.as_object_mut() {
-            meta_obj.insert("schemaVersion".into(), Value::String("0.0.3".into()));
+            meta_obj.insert("schemaVersion".into(), Value::String("0.0.4".into()));
             meta_obj.insert("updatedAt".into(), Value::String(Utc::now().to_rfc3339()));
         }
     }

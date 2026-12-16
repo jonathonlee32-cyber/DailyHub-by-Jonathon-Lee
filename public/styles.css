@@ -372,18 +372,20 @@ html, body {
 .search-box {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 6px;
   background: var(--bg-subtle);
   border: 1px solid transparent;
   border-radius: 99px;
-  padding: 6px 14px;
-  width: 300px;
-  transition: border-color 0.15s, background 0.15s;
+  padding: 6px 12px;
+  width: 220px;
+  flex-shrink: 0;
+  transition: border-color 0.15s, background 0.15s, width 0.2s ease;
 }
 
 .search-box:focus-within {
   background: var(--bg-card);
   border-color: var(--accent);
+  width: 260px;
 }
 
 .search-box input {
@@ -392,6 +394,7 @@ html, body {
   outline: none;
   color: var(--text-primary);
   width: 100%;
+  min-width: 0;
   font-size: 13px;
 }
 
@@ -555,79 +558,94 @@ html, body {
   color: var(--text-muted);
 }
 
-/* 二级功能快捷入口网格 */
-.quick-menu-grid {
+/* 首页统一 8 宫格功能方框（融合图标、数字与入口，零重复） */
+.hub-grid {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 10px;
   margin-bottom: 18px;
 }
 
-.quick-menu-item {
+.hub-tile {
+  position: relative;
   display: flex;
   flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 5px;
-  padding: 11px 6px;
+  justify-content: space-between;
+  gap: 6px;
+  padding: 12px 13px;
   border-radius: var(--radius-md);
   border: 1px solid var(--border);
   background: var(--bg-card);
   color: var(--text-primary);
   cursor: pointer;
   font-family: inherit;
-  transition: border-color 0.15s, background 0.15s, transform 0.12s;
+  text-align: left;
+  box-shadow: var(--shadow-sm);
+  transition: border-color 0.15s, background 0.15s, transform 0.12s, box-shadow 0.15s;
 }
 
-.quick-menu-item:hover {
+.hub-tile:hover {
+  border-color: var(--accent);
+  transform: translateY(-1px);
+  box-shadow: var(--shadow-md);
+}
+
+.hub-tile.active {
   border-color: var(--accent);
   background: var(--accent-soft);
-  transform: translateY(-1px);
+  box-shadow: 0 0 0 1px var(--accent);
 }
 
-.quick-menu-icon {
-  font-size: 18px;
+.hub-tile-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  width: 100%;
+}
+
+.hub-tile-icon {
+  font-size: 17px;
   line-height: 1;
 }
 
-.quick-menu-label {
-  font-size: 12px;
-  font-weight: 500;
-  white-space: nowrap;
+.hub-tile-count {
+  font-size: 20px;
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: -0.4px;
+  color: var(--text-primary);
 }
 
-/* 分段式二级 Tab（让首页保持清爽聚焦） */
-.seg-tabs {
-  display: inline-flex;
+.hub-tile.active .hub-tile-count {
+  color: var(--accent);
+}
+
+.hub-tile-bottom {
+  display: flex;
   align-items: center;
+  justify-content: space-between;
   gap: 4px;
-  padding: 4px;
-  border-radius: 10px;
-  background: var(--bg-subtle);
-  margin-bottom: 14px;
-  max-width: 100%;
-  overflow-x: auto;
+  width: 100%;
 }
 
-.seg-tab {
-  border: none;
-  background: transparent;
-  color: var(--text-secondary);
-  padding: 6px 12px;
-  border-radius: 7px;
+.hub-tile-label {
   font-size: 12.5px;
-  font-weight: 500;
-  cursor: pointer;
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.hub-tile-hint {
+  font-size: 11px;
+  color: var(--text-muted);
   white-space: nowrap;
   flex-shrink: 0;
-  transition: all 0.15s;
 }
 
-.seg-tab.active {
-  background: var(--bg-card);
+.hub-tile.active .hub-tile-hint {
   color: var(--accent);
-  font-weight: 600;
-  box-shadow: var(--shadow-sm);
 }
 
 .stat-label {
@@ -770,7 +788,9 @@ html, body {
   align-items: flex-start;
   gap: 12px;
   cursor: pointer;
-  transition: border-color 0.15s, box-shadow 0.15s;
+  overflow: hidden;
+  max-height: 360px;
+  transition: border-color 0.18s, box-shadow 0.18s, background 0.22s, opacity 0.28s ease, transform 0.28s ease, max-height 0.3s ease, padding 0.3s ease, margin 0.3s ease;
 }
 
 .task-row:hover {
@@ -780,6 +800,51 @@ html, body {
 
 .task-row.done {
   opacity: 0.65;
+}
+
+/* 待办完成过渡动画：先柔和绿光划掉，再平滑右滑收起 */
+.task-row.completing {
+  background: var(--success-soft);
+  border-color: var(--success);
+}
+
+.task-row.completing .task-title {
+  text-decoration: line-through;
+  color: var(--success);
+}
+
+.task-row.completing-leave {
+  opacity: 0;
+  transform: translateX(28px) scale(0.98);
+  max-height: 0;
+  padding-top: 0;
+  padding-bottom: 0;
+  margin-top: 0;
+  margin-bottom: 0;
+  border-width: 0;
+}
+
+.toast-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.toast-undo-btn {
+  border: 1px solid rgba(255, 255, 255, 0.35);
+  background: rgba(255, 255, 255, 0.14);
+  color: #fff;
+  border-radius: 6px;
+  padding: 3px 9px;
+  font-size: 12px;
+  cursor: pointer;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.toast-undo-btn:hover {
+  background: rgba(255, 255, 255, 0.26);
 }
 
 .task-check {
@@ -1298,13 +1363,18 @@ html, body {
   .topbar { padding: env(safe-area-inset-top, 0px) 12px 0; min-height: 54px; }
   .view-title { font-size: 16px; }
   .view-subtitle { display: none; }
-  .search-box { width: 138px; padding: 5px 10px; }
-  .search-box input { font-size: 12px; }
+  .search-box { width: 112px; padding: 5px 10px; }
+  .search-box:focus-within { width: 158px; }
+  .search-box input { font-size: 12.5px; }
   .main-content { padding: 14px 12px 36px; }
   .grid-2, .grid-3, .form-row { grid-template-columns: 1fr; }
   .grid-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
-  .stat-card { padding: 11px 12px; }
-  .stat-value { font-size: 20px; }
+  .hub-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin-bottom: 16px; }
+  .hub-tile { padding: 9px 7px; gap: 5px; }
+  .hub-tile-icon { font-size: 15px; }
+  .hub-tile-count { font-size: 17px; }
+  .hub-tile-label { font-size: 11.5px; }
+  .hub-tile-hint { display: none; }
   .filter-bar {
     flex-wrap: nowrap;
     overflow-x: auto;

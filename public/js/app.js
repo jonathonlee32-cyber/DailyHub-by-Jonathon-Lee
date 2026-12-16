@@ -43,15 +43,35 @@ const VIEW_META = {
 
 // ======================== 基础工具 ========================
 
-function toast(message, isError = false) {
+function toast(message, isError = false, action = null) {
   const container = document.getElementById('toast-container');
   const el = document.createElement('div');
   el.className = `toast${isError ? ' error' : ''}`;
-  el.textContent = message;
+
+  if (action && action.label && typeof action.onClick === 'function') {
+    const row = document.createElement('div');
+    row.className = 'toast-row';
+    const span = document.createElement('span');
+    span.textContent = message;
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'toast-undo-btn';
+    btn.textContent = action.label;
+    btn.addEventListener('click', () => {
+      action.onClick();
+      el.remove();
+    });
+    row.appendChild(span);
+    row.appendChild(btn);
+    el.appendChild(row);
+  } else {
+    el.textContent = message;
+  }
+
   container.appendChild(el);
   setTimeout(() => {
     el.remove();
-  }, 3200);
+  }, action ? 4500 : 3200);
 }
 
 async function persist() {
@@ -280,6 +300,8 @@ function renderDashboard(container) {
   const activeTasks = tasks.filter((t) => t.status !== 'done');
   const unreadPapers = state.data.papers.filter((p) => p.status !== 'done');
   const upcomingDeadlines = collectUpcomingDeadlines();
+  const today = todayStr();
+  const todayEventsCount = tasks.filter((t) => t.dueDate === today && t.status !== 'done').length;
 
   const sortedActive = [...activeTasks].sort((a, b) => {
     const da = a.dueDate || '9999-12-31';
@@ -287,13 +309,25 @@ function renderDashboard(container) {
     return da.localeCompare(db);
   });
 
+  // 统一的 8 宫格功能方框（保留数字概览 + 消除所有功能重合）
+  const hubTiles = [
+    { key: 'tasks', mode: 'inline', icon: '📌', label: '近期任务', count: activeTasks.length, hint: '当前' },
+    { key: 'deadlines', mode: 'inline', icon: '⏳', label: 'DDL 倒计时', count: upcomingDeadlines.length, hint: '查看' },
+    { key: 'quickIdea', mode: 'inline', icon: '💡', label: '灵感 Idea', count: state.data.ideas.length, hint: '速记' },
+    { key: 'projects', mode: 'route', icon: '🧭', label: '项目课题', count: state.data.projects.length, hint: '进入 →' },
+    { key: 'calendar', mode: 'route', icon: '📅', label: '日历视图', count: todayEventsCount, hint: '今日' },
+    { key: 'papers', mode: 'route', icon: '📄', label: '待读论文', count: unreadPapers.length, hint: '进入 →' },
+    { key: 'playbooks', mode: 'route', icon: '📋', label: '经验流程', count: state.data.playbooks.length, hint: '进入 →' },
+    { key: 'prompts', mode: 'route', icon: '✨', label: '提示词库', count: state.data.prompts.length, hint: '进入 →' }
+  ];
+
   let tabContentHtml = '';
   if (state.dashboardTab === 'tasks') {
     tabContentHtml = `
       <div class="section-header">
         <h2 class="section-title">📌 近期优先任务</h2>
         <div style="display:flex;gap:6px;">
-          <button class="btn btn-sm" id="dash-go-tasks">全部</button>
+          <button class="btn btn-sm" id="dash-go-tasks">全部任务</button>
           <button class="btn btn-sm btn-primary" id="dash-add-task">+ 新建</button>
         </div>
       </div>
@@ -336,7 +370,7 @@ function renderDashboard(container) {
       <div class="card">
         <div class="section-header" style="margin-bottom:10px;">
           <h2 class="section-title">💡 随手记一个 Idea</h2>
-          <button class="btn btn-sm" id="dash-go-ideas">查看 Idea 池</button>
+          <button class="btn btn-sm" id="dash-go-ideas">全部 Idea</button>
         </div>
         <form id="quick-idea-form">
           <div class="form-group" style="margin-bottom:8px;">
@@ -357,83 +391,24 @@ function renderDashboard(container) {
   }
 
   container.innerHTML = `
-    <!-- 四个可点击核心总览卡 -->
-    <div class="grid-4" style="margin-bottom:14px;">
-      <button type="button" class="stat-card clickable" data-stat-jump="tasks">
-        <div class="stat-card-top">
-          <span class="stat-label">进行中 / 待办</span>
-          <span class="stat-arrow">→</span>
-        </div>
-        <div class="stat-value">${activeTasks.length}</div>
-        <div class="stat-sub">高优 ${activeTasks.filter((t) => t.priority === 'high').length} 项</div>
-      </button>
-      <button type="button" class="stat-card clickable" data-stat-jump="projects">
-        <div class="stat-card-top">
-          <span class="stat-label">项目与课题</span>
-          <span class="stat-arrow">→</span>
-        </div>
-        <div class="stat-value">${state.data.projects.length}</div>
-        <div class="stat-sub">覆盖 ${state.data.areas.length} 领域</div>
-      </button>
-      <button type="button" class="stat-card clickable" data-stat-jump="papers">
-        <div class="stat-card-top">
-          <span class="stat-label">待读论文</span>
-          <span class="stat-arrow">→</span>
-        </div>
-        <div class="stat-value">${unreadPapers.length}</div>
-        <div class="stat-sub">共收录 ${state.data.papers.length} 篇</div>
-      </button>
-      <button type="button" class="stat-card clickable" data-stat-jump="playbooks">
-        <div class="stat-card-top">
-          <span class="stat-label">经验卡 / 提示词</span>
-          <span class="stat-arrow">→</span>
-        </div>
-        <div class="stat-value">${state.data.playbooks.length} / ${state.data.prompts.length}</div>
-        <div class="stat-sub">点击查看知识库</div>
-      </button>
-    </div>
-
-    <!-- 二级功能快捷菜单网格（适配手机端快速进入各二级页面） -->
-    <div class="quick-menu-grid">
-      <button type="button" class="quick-menu-item" data-menu-jump="calendar">
-        <span class="quick-menu-icon">📅</span>
-        <span class="quick-menu-label">日历视图</span>
-      </button>
-      <button type="button" class="quick-menu-item" data-menu-jump="projects">
-        <span class="quick-menu-icon">🧭</span>
-        <span class="quick-menu-label">项目课题</span>
-      </button>
-      <button type="button" class="quick-menu-item" data-menu-jump="tasks">
-        <span class="quick-menu-icon">✅</span>
-        <span class="quick-menu-label">全部任务</span>
-      </button>
-      <button type="button" class="quick-menu-item" data-menu-jump="papers">
-        <span class="quick-menu-icon">📄</span>
-        <span class="quick-menu-label">待读论文</span>
-      </button>
-      <button type="button" class="quick-menu-item" data-menu-jump="ideas">
-        <span class="quick-menu-icon">💡</span>
-        <span class="quick-menu-label">灵感 Idea</span>
-      </button>
-      <button type="button" class="quick-menu-item" data-menu-jump="playbooks">
-        <span class="quick-menu-icon">📋</span>
-        <span class="quick-menu-label">经验流程</span>
-      </button>
-      <button type="button" class="quick-menu-item" data-menu-jump="prompts">
-        <span class="quick-menu-icon">✨</span>
-        <span class="quick-menu-label">提示词库</span>
-      </button>
-      <button type="button" class="quick-menu-item" id="quick-menu-sync">
-        <span class="quick-menu-icon">☁️</span>
-        <span class="quick-menu-label">同步备份</span>
-      </button>
-    </div>
-
-    <!-- 首页分段二级 Tab（保持首屏聚焦不杂乱） -->
-    <div class="seg-tabs">
-      <button type="button" class="seg-tab ${state.dashboardTab === 'tasks' ? 'active' : ''}" data-dash-tab="tasks">📌 近期任务 (${activeTasks.length})</button>
-      <button type="button" class="seg-tab ${state.dashboardTab === 'deadlines' ? 'active' : ''}" data-dash-tab="deadlines">⏳ DDL 倒计时 (${upcomingDeadlines.length})</button>
-      <button type="button" class="seg-tab ${state.dashboardTab === 'quickIdea' ? 'active' : ''}" data-dash-tab="quickIdea">💡 随手记 Idea</button>
+    <div class="hub-grid">
+      ${hubTiles
+        .map((tile) => {
+          const isActive = tile.mode === 'inline' && state.dashboardTab === tile.key;
+          return `
+            <button type="button" class="hub-tile ${isActive ? 'active' : ''}" data-hub-mode="${tile.mode}" data-hub-key="${tile.key}">
+              <div class="hub-tile-top">
+                <span class="hub-tile-icon">${tile.icon}</span>
+                <span class="hub-tile-count">${tile.count}</span>
+              </div>
+              <div class="hub-tile-bottom">
+                <span class="hub-tile-label">${tile.label}</span>
+                <span class="hub-tile-hint">${isActive ? '展开中' : tile.hint}</span>
+              </div>
+            </button>
+          `;
+        })
+        .join('')}
     </div>
 
     <div>${tabContentHtml}</div>
@@ -441,17 +416,16 @@ function renderDashboard(container) {
 
   bindTaskRowEvents(container);
 
-  container.querySelectorAll('[data-stat-jump]').forEach((btn) => {
-    btn.addEventListener('click', () => navigateTo(btn.dataset.statJump, { resetArea: true }));
-  });
-  container.querySelectorAll('[data-menu-jump]').forEach((btn) => {
-    btn.addEventListener('click', () => navigateTo(btn.dataset.menuJump, { resetArea: true }));
-  });
-  container.querySelector('#quick-menu-sync')?.addEventListener('click', () => openSyncModal());
-  container.querySelectorAll('[data-dash-tab]').forEach((btn) => {
+  container.querySelectorAll('.hub-tile').forEach((btn) => {
     btn.addEventListener('click', () => {
-      state.dashboardTab = btn.dataset.dashTab;
-      renderAll();
+      const mode = btn.dataset.hubMode;
+      const key = btn.dataset.hubKey;
+      if (mode === 'inline') {
+        state.dashboardTab = key;
+        renderAll();
+      } else {
+        navigateTo(key, { resetArea: true });
+      }
     });
   });
 
@@ -980,7 +954,30 @@ function bindTaskRowEvents(container) {
     cb.addEventListener('click', (e) => e.stopPropagation());
     cb.addEventListener('change', async () => {
       const task = state.data.tasks.find((t) => t.id === cb.dataset.toggleTask);
-      if (task) {
+      if (!task) return;
+      const row = cb.closest('.task-row');
+      const willMoveOut =
+        cb.checked && (state.view === 'dashboard' || (state.view === 'tasks' && state.filterStatus === 'active'));
+
+      if (willMoveOut && row) {
+        cb.disabled = true;
+        row.classList.add('completing');
+        await new Promise((r) => setTimeout(r, 260));
+        row.classList.add('completing-leave');
+        await new Promise((r) => setTimeout(r, 300));
+        task.status = 'done';
+        await persist();
+        renderAll();
+        toast('已完成任务，已移至「已完成」', false, {
+          label: '撤销',
+          onClick: async () => {
+            task.status = 'todo';
+            await persist();
+            renderAll();
+            toast('已恢复为待办任务');
+          }
+        });
+      } else {
         task.status = cb.checked ? 'done' : 'todo';
         await persist();
         renderAll();

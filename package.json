@@ -1,7 +1,7 @@
 {
   "name": "dailyhub",
-  "version": "0.0.3",
-  "description": "DailyHub v0.0.3 — 基于 Tauri 2.0 的本地优先个人科研与事务工作台（支持 Windows 独立窗口与 Android）",
+  "version": "0.0.4",
+  "description": "DailyHub v0.0.4 — 基于 Tauri 2.0 的本地优先个人科研与事务工作台（支持 Windows 独立窗口与 Android）",
   "type": "module",
   "main": "server.mjs",
   "scripts": {
