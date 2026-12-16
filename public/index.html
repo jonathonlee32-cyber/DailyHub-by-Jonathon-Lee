@@ -2,18 +2,21 @@
 <html lang="zh-CN">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>DailyHub v0.0.2 — 个人科研与事务工作台</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>DailyHub v0.0.3 — 个人科研与事务工作台</title>
   <link rel="stylesheet" href="/styles.css" />
 </head>
 <body>
   <div id="app" class="app-shell">
+    <!-- 移动端侧栏遮罩 -->
+    <div id="sidebar-backdrop" class="sidebar-backdrop hidden"></div>
+
     <!-- 左侧导航栏 -->
     <aside class="sidebar">
       <div class="brand">
         <div class="brand-logo">DH</div>
         <div class="brand-text">
-          <div class="brand-name">DailyHub <span class="version-pill">v0.0.2</span></div>
+          <div class="brand-name">DailyHub <span class="version-pill">v0.0.3</span></div>
           <div class="brand-sub">厦大信息学院 · 个人工作台</div>
         </div>
       </div>
@@ -70,7 +73,10 @@
           <span class="status-dot"></span>
           <span id="sync-status-text">本地优先</span>
         </button>
-        <button id="btn-theme-toggle" class="footer-icon-btn" title="切换浅色/深色主题">◐</button>
+        <button id="btn-theme-toggle" class="footer-theme-btn" title="切换主题（跟随系统 / 浅色 / 深色）">
+          <span id="theme-icon">◐</span>
+          <span id="theme-label">自动</span>
+        </button>
       </div>
     </aside>
 
@@ -79,13 +85,14 @@
       <header class="topbar">
         <div class="topbar-left">
           <button id="btn-mobile-menu" class="mobile-menu-btn" aria-label="打开导航菜单">☰</button>
+          <button id="btn-nav-back" class="nav-back-btn hidden" aria-label="返回上一级" title="返回上一级">←</button>
           <h1 id="view-title" class="view-title">今日工作台</h1>
           <span id="view-subtitle" class="view-subtitle"></span>
         </div>
         <div class="topbar-right">
           <div class="search-box">
             <span class="search-icon">🔍</span>
-            <input id="global-search" type="search" placeholder="搜索任务、课题、论文、经验卡、提示词..." />
+            <input id="global-search" type="search" placeholder="搜索任务、课题、论文..." />
           </div>
         </div>
       </header>

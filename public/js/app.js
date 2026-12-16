@@ -15,6 +15,8 @@ import {
 const state = {
   data: null,
   view: 'dashboard',
+  navStack: [],
+  dashboardTab: 'tasks', // tasks | deadlines | quickIdea
   search: '',
   filterAreaId: 'all',
   filterStatus: 'active',
@@ -22,8 +24,11 @@ const state = {
   selectedTaskId: null,
   calendarMonth: new Date(new Date().getFullYear(), new Date().getMonth(), 1),
   selectedDate: todayStr(),
-  theme: localStorage.getItem('dailyhub-theme') || 'light'
+  themeMode: localStorage.getItem('dailyhub-theme-mode') || 'system', // system | light | dark
+  lastBackPressAt: 0
 };
+
+const systemColorQuery = window.matchMedia ? window.matchMedia('(prefers-color-scheme: dark)') : null;
 
 const VIEW_META = {
   dashboard: { title: '今日工作台', subtitle: 'DDL 倒计时、今日重点与一键启动' },
@@ -105,10 +110,102 @@ function statusLabel(s) {
   return '待办';
 }
 
-function applyTheme() {
-  document.documentElement.setAttribute('data-theme', state.theme);
-  localStorage.setItem('dailyhub-theme', state.theme);
+function resolveEffectiveTheme() {
+  if (state.themeMode === 'system') {
+    return systemColorQuery?.matches ? 'dark' : 'light';
+  }
+  return state.themeMode;
 }
+
+function applyTheme() {
+  const effective = resolveEffectiveTheme();
+  document.documentElement.setAttribute('data-theme', effective);
+  localStorage.setItem('dailyhub-theme-mode', state.themeMode);
+
+  const iconEl = document.getElementById('theme-icon');
+  const labelEl = document.getElementById('theme-label');
+  if (iconEl && labelEl) {
+    if (state.themeMode === 'system') {
+      iconEl.textContent = '◐';
+      labelEl.textContent = '自动';
+    } else if (state.themeMode === 'light') {
+      iconEl.textContent = '☀️';
+      labelEl.textContent = '浅色';
+    } else {
+      iconEl.textContent = '🌙';
+      labelEl.textContent = '深色';
+    }
+  }
+}
+
+function closeMobileSidebar() {
+  document.querySelector('.sidebar')?.classList.remove('mobile-open');
+  document.getElementById('sidebar-backdrop')?.classList.add('hidden');
+}
+
+function toggleMobileSidebar() {
+  const sidebar = document.querySelector('.sidebar');
+  const backdrop = document.getElementById('sidebar-backdrop');
+  if (!sidebar) return;
+  const open = !sidebar.classList.contains('mobile-open');
+  sidebar.classList.toggle('mobile-open', open);
+  backdrop?.classList.toggle('hidden', !open);
+}
+
+function navigateTo(nextView, { resetArea = false, filterAreaId = null } = {}) {
+  if (resetArea) state.filterAreaId = 'all';
+  if (filterAreaId !== null) state.filterAreaId = filterAreaId;
+  if (state.view !== nextView) {
+    state.navStack.push(state.view);
+    if (state.navStack.length > 30) state.navStack.shift();
+    state.view = nextView;
+  }
+  closeMobileSidebar();
+  renderAll();
+}
+
+function goBack() {
+  const modalOverlay = document.getElementById('modal-overlay');
+  if (modalOverlay && !modalOverlay.classList.contains('hidden')) {
+    closeModal();
+    return true;
+  }
+  const drawer = document.getElementById('task-drawer');
+  if (drawer && !drawer.classList.contains('hidden')) {
+    closeTaskDrawer();
+    return true;
+  }
+  const sidebar = document.querySelector('.sidebar');
+  if (sidebar && sidebar.classList.contains('mobile-open')) {
+    closeMobileSidebar();
+    return true;
+  }
+  if (state.navStack.length > 0) {
+    state.view = state.navStack.pop();
+    renderAll();
+    return true;
+  }
+  if (state.view !== 'dashboard') {
+    state.view = 'dashboard';
+    renderAll();
+    return true;
+  }
+  return false;
+}
+
+// 提供给 Android MainActivity 原生返回键拦截调用
+window.__dailyhubHandleBack = function () {
+  if (goBack()) {
+    return true;
+  }
+  const now = Date.now();
+  if (now - state.lastBackPressAt < 2000) {
+    return false; // 2 秒内二次按返回键，允许退出应用
+  }
+  state.lastBackPressAt = now;
+  toast('再按一次返回键退出 DailyHub');
+  return true;
+};
 
 // ======================== 渲染主入口 ========================
 
@@ -124,6 +221,11 @@ function renderAll() {
   const meta = VIEW_META[state.view] || VIEW_META.dashboard;
   document.getElementById('view-title').textContent = meta.title;
   document.getElementById('view-subtitle').textContent = meta.subtitle;
+
+  const backBtn = document.getElementById('btn-nav-back');
+  if (backBtn) {
+    backBtn.classList.toggle('hidden', state.view === 'dashboard' && state.navStack.length === 0);
+  }
 
   const container = document.getElementById('main-content');
   if (state.view === 'dashboard') renderDashboard(container);
@@ -160,9 +262,7 @@ function renderSidebarAreas() {
 
   list.querySelectorAll('[data-jump-area]').forEach((btn) => {
     btn.addEventListener('click', () => {
-      state.filterAreaId = btn.dataset.jumpArea;
-      state.view = 'tasks';
-      renderAll();
+      navigateTo('tasks', { filterAreaId: btn.dataset.jumpArea });
     });
   });
 }
@@ -187,123 +287,177 @@ function renderDashboard(container) {
     return da.localeCompare(db);
   });
 
+  let tabContentHtml = '';
+  if (state.dashboardTab === 'tasks') {
+    tabContentHtml = `
+      <div class="section-header">
+        <h2 class="section-title">📌 近期优先任务</h2>
+        <div style="display:flex;gap:6px;">
+          <button class="btn btn-sm" id="dash-go-tasks">全部</button>
+          <button class="btn btn-sm btn-primary" id="dash-add-task">+ 新建</button>
+        </div>
+      </div>
+      <div class="task-list">
+        ${sortedActive.length ? sortedActive.slice(0, 6).map(renderTaskRowHtml).join('') : '<div class="empty-state">所有任务都已完成，干得漂亮！</div>'}
+      </div>
+    `;
+  } else if (state.dashboardTab === 'deadlines') {
+    tabContentHtml = `
+      <div class="section-header">
+        <h2 class="section-title">⏳ 关键 DDL 倒计时</h2>
+        <button class="btn btn-sm" id="dash-go-projects">管理项目</button>
+      </div>
+      <div class="countdown-strip" style="margin-bottom:0;">
+        ${upcomingDeadlines.length
+          ? upcomingDeadlines
+              .slice(0, 8)
+              .map((item) => {
+                const cd = formatCountdown(item.date);
+                return `
+                  <div class="countdown-card" style="border-left-color:${escapeHtml(item.color)}" data-cd-type="${item.type}" data-cd-id="${escapeHtml(item.id)}">
+                    <div style="min-width:0;">
+                      <div style="font-size:11.5px;color:var(--text-muted);">${escapeHtml(item.subtitle)}</div>
+                      <div style="font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${escapeHtml(item.title)}</div>
+                      <div style="font-size:11.5px;color:var(--text-secondary);margin-top:2px;">${escapeHtml(item.date)}</div>
+                    </div>
+                    <div class="countdown-days">
+                      <div class="countdown-num ${cd.cls}">${cd.days !== null && cd.days >= 0 ? cd.days : '!'}</div>
+                      <div class="countdown-unit">${cd.text}</div>
+                    </div>
+                  </div>
+                `;
+              })
+              .join('')
+          : '<div class="empty-state">暂无近期 DDL</div>'}
+      </div>
+    `;
+  } else {
+    tabContentHtml = `
+      <div class="card">
+        <div class="section-header" style="margin-bottom:10px;">
+          <h2 class="section-title">💡 随手记一个 Idea</h2>
+          <button class="btn btn-sm" id="dash-go-ideas">查看 Idea 池</button>
+        </div>
+        <form id="quick-idea-form">
+          <div class="form-group" style="margin-bottom:8px;">
+            <input class="form-input" name="title" placeholder="例如：端侧视觉 Token 剪枝思路 / 乐团新曲目编排..." required />
+          </div>
+          <div class="form-group" style="margin-bottom:8px;">
+            <textarea class="form-textarea" name="content" style="min-height:70px;" placeholder="补充几句想法（可选）"></textarea>
+          </div>
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+            <select class="form-select" name="areaId" style="width:auto;flex:1;">
+              ${state.data.areas.map((a) => `<option value="${escapeHtml(a.id)}">${escapeHtml(a.icon)} ${escapeHtml(a.name)}</option>`).join('')}
+            </select>
+            <button type="submit" class="btn btn-primary btn-sm">存入 Idea</button>
+          </div>
+        </form>
+      </div>
+    `;
+  }
+
   container.innerHTML = `
-    <div class="grid-4" style="margin-bottom:18px;">
-      <div class="stat-card">
-        <div class="stat-label">进行中 / 待办任务</div>
+    <!-- 四个可点击核心总览卡 -->
+    <div class="grid-4" style="margin-bottom:14px;">
+      <button type="button" class="stat-card clickable" data-stat-jump="tasks">
+        <div class="stat-card-top">
+          <span class="stat-label">进行中 / 待办</span>
+          <span class="stat-arrow">→</span>
+        </div>
         <div class="stat-value">${activeTasks.length}</div>
-        <div class="stat-sub">高优先级 ${activeTasks.filter((t) => t.priority === 'high').length} 项</div>
-      </div>
-      <div class="stat-card">
-        <div class="stat-label">活跃项目与课题</div>
+        <div class="stat-sub">高优 ${activeTasks.filter((t) => t.priority === 'high').length} 项</div>
+      </button>
+      <button type="button" class="stat-card clickable" data-stat-jump="projects">
+        <div class="stat-card-top">
+          <span class="stat-label">项目与课题</span>
+          <span class="stat-arrow">→</span>
+        </div>
         <div class="stat-value">${state.data.projects.length}</div>
-        <div class="stat-sub">覆盖 ${state.data.areas.length} 个领域</div>
-      </div>
-      <div class="stat-card">
-        <div class="stat-label">待读 / 精读论文</div>
+        <div class="stat-sub">覆盖 ${state.data.areas.length} 领域</div>
+      </button>
+      <button type="button" class="stat-card clickable" data-stat-jump="papers">
+        <div class="stat-card-top">
+          <span class="stat-label">待读论文</span>
+          <span class="stat-arrow">→</span>
+        </div>
         <div class="stat-value">${unreadPapers.length}</div>
-        <div class="stat-sub">共收录 ${state.data.papers.length} 篇论文</div>
-      </div>
-      <div class="stat-card">
-        <div class="stat-label">经验卡 & 提示词</div>
+        <div class="stat-sub">共收录 ${state.data.papers.length} 篇</div>
+      </button>
+      <button type="button" class="stat-card clickable" data-stat-jump="playbooks">
+        <div class="stat-card-top">
+          <span class="stat-label">经验卡 / 提示词</span>
+          <span class="stat-arrow">→</span>
+        </div>
         <div class="stat-value">${state.data.playbooks.length} / ${state.data.prompts.length}</div>
-        <div class="stat-sub">随时联动，减少重复查找</div>
-      </div>
+        <div class="stat-sub">点击查看知识库</div>
+      </button>
     </div>
 
-    <div class="section-header">
-      <h2 class="section-title">⏳ 关键 DDL 倒计时（会议 / 活动 / 重要节点）</h2>
-      <button class="btn btn-ghost btn-sm" id="dash-go-projects">管理项目 →</button>
-    </div>
-    <div class="countdown-strip">
-      ${upcomingDeadlines.length
-        ? upcomingDeadlines
-            .slice(0, 6)
-            .map((item) => {
-              const cd = formatCountdown(item.date);
-              return `
-                <div class="countdown-card" style="border-left-color:${escapeHtml(item.color)}" data-cd-type="${item.type}" data-cd-id="${escapeHtml(item.id)}">
-                  <div style="min-width:0;">
-                    <div style="font-size:11.5px;color:var(--text-muted);">${escapeHtml(item.subtitle)}</div>
-                    <div style="font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${escapeHtml(item.title)}</div>
-                    <div style="font-size:11.5px;color:var(--text-secondary);margin-top:2px;">${escapeHtml(item.date)}</div>
-                  </div>
-                  <div class="countdown-days">
-                    <div class="countdown-num ${cd.cls}">${cd.days !== null && cd.days >= 0 ? cd.days : '!'}</div>
-                    <div class="countdown-unit">${cd.text}</div>
-                  </div>
-                </div>
-              `;
-            })
-            .join('')
-        : '<div class="empty-state">暂无近期 DDL</div>'}
+    <!-- 二级功能快捷菜单网格（适配手机端快速进入各二级页面） -->
+    <div class="quick-menu-grid">
+      <button type="button" class="quick-menu-item" data-menu-jump="calendar">
+        <span class="quick-menu-icon">📅</span>
+        <span class="quick-menu-label">日历视图</span>
+      </button>
+      <button type="button" class="quick-menu-item" data-menu-jump="projects">
+        <span class="quick-menu-icon">🧭</span>
+        <span class="quick-menu-label">项目课题</span>
+      </button>
+      <button type="button" class="quick-menu-item" data-menu-jump="tasks">
+        <span class="quick-menu-icon">✅</span>
+        <span class="quick-menu-label">全部任务</span>
+      </button>
+      <button type="button" class="quick-menu-item" data-menu-jump="papers">
+        <span class="quick-menu-icon">📄</span>
+        <span class="quick-menu-label">待读论文</span>
+      </button>
+      <button type="button" class="quick-menu-item" data-menu-jump="ideas">
+        <span class="quick-menu-icon">💡</span>
+        <span class="quick-menu-label">灵感 Idea</span>
+      </button>
+      <button type="button" class="quick-menu-item" data-menu-jump="playbooks">
+        <span class="quick-menu-icon">📋</span>
+        <span class="quick-menu-label">经验流程</span>
+      </button>
+      <button type="button" class="quick-menu-item" data-menu-jump="prompts">
+        <span class="quick-menu-icon">✨</span>
+        <span class="quick-menu-label">提示词库</span>
+      </button>
+      <button type="button" class="quick-menu-item" id="quick-menu-sync">
+        <span class="quick-menu-icon">☁️</span>
+        <span class="quick-menu-label">同步备份</span>
+      </button>
     </div>
 
-    <div class="grid-2" style="align-items:start;">
-      <div>
-        <div class="section-header">
-          <h2 class="section-title">📌 近期优先任务（点击打开工作台抽屉）</h2>
-          <button class="btn btn-sm btn-primary" id="dash-add-task">+ 新建任务</button>
-        </div>
-        <div class="task-list">
-          ${sortedActive.length ? sortedActive.slice(0, 8).map(renderTaskRowHtml).join('') : '<div class="empty-state">所有任务都已完成，干得漂亮！</div>'}
-        </div>
-      </div>
-
-      <div style="display:flex;flex-direction:column;gap:16px;">
-        <div class="card">
-          <div class="section-header" style="margin-bottom:8px;">
-            <h2 class="section-title">💡 随手记一个 Idea</h2>
-          </div>
-          <form id="quick-idea-form">
-            <div class="form-group" style="margin-bottom:8px;">
-              <input class="form-input" name="title" placeholder="例如：端侧视觉 Token 剪枝思路 / 乐团新曲目编排..." required />
-            </div>
-            <div class="form-group" style="margin-bottom:8px;">
-              <textarea class="form-textarea" name="content" style="min-height:60px;" placeholder="补充几句想法（可选）"></textarea>
-            </div>
-            <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
-              <select class="form-select" name="areaId" style="width:auto;flex:1;">
-                ${state.data.areas.map((a) => `<option value="${escapeHtml(a.id)}">${escapeHtml(a.icon)} ${escapeHtml(a.name)}</option>`).join('')}
-              </select>
-              <button type="submit" class="btn btn-primary btn-sm">存入 Idea 池</button>
-            </div>
-          </form>
-        </div>
-
-        <div class="card">
-          <div class="section-header" style="margin-bottom:8px;">
-            <h2 class="section-title">📋 常用经验卡速查</h2>
-            <button class="btn btn-ghost btn-sm" id="dash-go-playbooks">全部 →</button>
-          </div>
-          <div style="display:flex;flex-direction:column;gap:8px;">
-            ${state.data.playbooks
-              .slice(0, 3)
-              .map(
-                (pb) => `
-                <div style="padding:10px 12px;border-radius:8px;background:var(--bg-subtle);cursor:pointer;" data-open-pb="${escapeHtml(pb.id)}">
-                  <div style="font-weight:600;font-size:13px;">${escapeHtml(pb.title)}</div>
-                  <div style="font-size:12px;color:var(--text-secondary);margin-top:2px;">${escapeHtml(pb.summary)}</div>
-                </div>
-              `
-              )
-              .join('')}
-          </div>
-        </div>
-      </div>
+    <!-- 首页分段二级 Tab（保持首屏聚焦不杂乱） -->
+    <div class="seg-tabs">
+      <button type="button" class="seg-tab ${state.dashboardTab === 'tasks' ? 'active' : ''}" data-dash-tab="tasks">📌 近期任务 (${activeTasks.length})</button>
+      <button type="button" class="seg-tab ${state.dashboardTab === 'deadlines' ? 'active' : ''}" data-dash-tab="deadlines">⏳ DDL 倒计时 (${upcomingDeadlines.length})</button>
+      <button type="button" class="seg-tab ${state.dashboardTab === 'quickIdea' ? 'active' : ''}" data-dash-tab="quickIdea">💡 随手记 Idea</button>
     </div>
+
+    <div>${tabContentHtml}</div>
   `;
 
   bindTaskRowEvents(container);
 
-  container.querySelector('#dash-go-projects')?.addEventListener('click', () => {
-    state.view = 'projects';
-    renderAll();
+  container.querySelectorAll('[data-stat-jump]').forEach((btn) => {
+    btn.addEventListener('click', () => navigateTo(btn.dataset.statJump, { resetArea: true }));
   });
-  container.querySelector('#dash-go-playbooks')?.addEventListener('click', () => {
-    state.view = 'playbooks';
-    renderAll();
+  container.querySelectorAll('[data-menu-jump]').forEach((btn) => {
+    btn.addEventListener('click', () => navigateTo(btn.dataset.menuJump, { resetArea: true }));
   });
+  container.querySelector('#quick-menu-sync')?.addEventListener('click', () => openSyncModal());
+  container.querySelectorAll('[data-dash-tab]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      state.dashboardTab = btn.dataset.dashTab;
+      renderAll();
+    });
+  });
+
+  container.querySelector('#dash-go-tasks')?.addEventListener('click', () => navigateTo('tasks', { resetArea: true }));
+  container.querySelector('#dash-go-projects')?.addEventListener('click', () => navigateTo('projects', { resetArea: true }));
+  container.querySelector('#dash-go-ideas')?.addEventListener('click', () => navigateTo('ideas', { resetArea: true }));
   container.querySelector('#dash-add-task')?.addEventListener('click', () => openTaskModal());
 
   container.querySelectorAll('.countdown-card').forEach((card) => {
@@ -311,16 +465,8 @@ function renderDashboard(container) {
       if (card.dataset.cdType === 'task') {
         openTaskDrawer(card.dataset.cdId);
       } else {
-        state.view = 'projects';
-        renderAll();
+        navigateTo('projects', { resetArea: true });
       }
-    });
-  });
-
-  container.querySelectorAll('[data-open-pb]').forEach((el) => {
-    el.addEventListener('click', () => {
-      state.view = 'playbooks';
-      renderAll();
     });
   });
 
@@ -2073,26 +2219,39 @@ async function openSyncModal() {
 
 async function init() {
   applyTheme();
+  if (systemColorQuery) {
+    systemColorQuery.addEventListener('change', () => {
+      if (state.themeMode === 'system') {
+        applyTheme();
+      }
+    });
+  }
 
-  const sidebarEl = document.querySelector('.sidebar');
-  document.getElementById('btn-mobile-menu')?.addEventListener('click', () => {
-    sidebarEl?.classList.toggle('mobile-open');
-  });
+  document.getElementById('btn-mobile-menu')?.addEventListener('click', toggleMobileSidebar);
+  document.getElementById('sidebar-backdrop')?.addEventListener('click', closeMobileSidebar);
+  document.getElementById('btn-nav-back')?.addEventListener('click', () => goBack());
 
   document.querySelectorAll('#nav-list .nav-item').forEach((btn) => {
     btn.addEventListener('click', () => {
-      state.view = btn.dataset.view;
-      state.filterAreaId = 'all';
-      sidebarEl?.classList.remove('mobile-open');
-      renderAll();
+      navigateTo(btn.dataset.view, { resetArea: true });
     });
   });
 
-  document.getElementById('btn-quick-task')?.addEventListener('click', () => openTaskModal());
-  document.getElementById('btn-sync-modal')?.addEventListener('click', () => openSyncModal());
+  document.getElementById('btn-quick-task')?.addEventListener('click', () => {
+    closeMobileSidebar();
+    openTaskModal();
+  });
+  document.getElementById('btn-sync-modal')?.addEventListener('click', () => {
+    closeMobileSidebar();
+    openSyncModal();
+  });
   document.getElementById('btn-theme-toggle')?.addEventListener('click', () => {
-    state.theme = state.theme === 'light' ? 'dark' : 'light';
+    const order = ['system', 'light', 'dark'];
+    const idx = order.indexOf(state.themeMode);
+    state.themeMode = order[(idx + 1) % order.length];
     applyTheme();
+    const names = { system: '跟随系统主题', light: '已切换为浅色模式', dark: '已切换为深色模式' };
+    toast(names[state.themeMode]);
   });
 
   document.getElementById('global-search')?.addEventListener('input', (e) => {
