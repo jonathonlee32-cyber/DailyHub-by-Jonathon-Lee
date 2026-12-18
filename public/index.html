@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <title>DailyHub v0.0.4 — 个人科研与事务工作台</title>
+  <title>DailyHub v0.0.5 — 个人科研与事务工作台</title>
   <link rel="stylesheet" href="/styles.css" />
 </head>
 <body>
@@ -16,7 +16,7 @@
       <div class="brand">
         <div class="brand-logo">DH</div>
         <div class="brand-text">
-          <div class="brand-name">DailyHub <span class="version-pill">v0.0.4</span></div>
+          <div class="brand-name">DailyHub <span class="version-pill">v0.0.5</span></div>
           <div class="brand-sub">厦大信息学院 · 个人工作台</div>
         </div>
       </div>
@@ -39,10 +39,6 @@
           <span class="nav-icon">🧭</span>
           <span>项目与课题</span>
         </button>
-        <button class="nav-item" data-view="tasks">
-          <span class="nav-icon">✅</span>
-          <span>全部任务</span>
-        </button>
 
         <div class="nav-group-label">科研与知识资产</div>
         <button class="nav-item" data-view="papers">
@@ -64,7 +60,13 @@
       </nav>
 
       <div class="sidebar-areas">
-        <div class="nav-group-label">领域 Area</div>
+        <div class="nav-group-header">
+          <span class="nav-group-label" style="padding:0;">领域 Area</span>
+          <div class="nav-group-actions">
+            <button id="btn-add-area" class="area-action-btn" title="新建领域" aria-label="新建领域">＋</button>
+            <button id="btn-manage-areas" class="area-action-btn" title="管理/删除领域" aria-label="管理领域">⚙</button>
+          </div>
+        </div>
         <div id="sidebar-area-list" class="area-mini-list"></div>
       </div>
 

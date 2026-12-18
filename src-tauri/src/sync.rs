@@ -127,7 +127,7 @@ pub fn push_sync(app: &AppHandle) -> Result<Value, String> {
     }
 
     let body = json!({
-        "schemaVersion": "0.0.4",
+        "schemaVersion": "0.0.5",
         "pushedAt": Utc::now().to_rfc3339(),
         "payload": data
     });

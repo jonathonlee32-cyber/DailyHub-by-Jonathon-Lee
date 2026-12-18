@@ -30,7 +30,7 @@ export class LocalStorageEngine {
       ...data,
       meta: {
         ...(data.meta || {}),
-        schemaVersion: '0.0.4',
+        schemaVersion: '0.0.5',
         updatedAt: new Date().toISOString()
       }
     };

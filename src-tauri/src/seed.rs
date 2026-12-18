@@ -12,7 +12,7 @@ pub fn create_seed_data() -> Value {
 
     json!({
         "meta": {
-            "schemaVersion": "0.0.4",
+            "schemaVersion": "0.0.5",
             "owner": "Jonathon Lee · 厦门大学信息学院 (AI与计算机大类)",
             "updatedAt": now,
             "lastSyncAt": Value::Null,

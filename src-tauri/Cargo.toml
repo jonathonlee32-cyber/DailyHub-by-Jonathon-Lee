@@ -1,6 +1,6 @@
 [package]
 name = "dailyhub"
-version = "0.0.4"
+version = "0.0.5"
 description = "DailyHub — 面向厦门大学信息学院学生的本地优先个人科研与事务工作台"
 authors = ["Jonathon Lee"]
 edition = "2021"

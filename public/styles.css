@@ -154,6 +154,51 @@ html, body {
   letter-spacing: 0.4px;
 }
 
+.nav-group-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 10px 4px;
+}
+
+.nav-group-actions {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.area-action-btn {
+  width: 22px;
+  height: 22px;
+  border-radius: 6px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--text-muted);
+  font-size: 13px;
+  line-height: 1;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.area-action-btn:hover {
+  background: var(--bg-subtle);
+  border-color: var(--border);
+  color: var(--text-primary);
+}
+
+.area-manage-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 9px 11px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border);
+  background: var(--bg-subtle);
+}
+
 .nav-item {
   display: flex;
   align-items: center;
@@ -558,11 +603,11 @@ html, body {
   color: var(--text-muted);
 }
 
-/* 首页统一 8 宫格功能方框（融合图标、数字与入口，零重复） */
+/* 首页精简双卡片切换网格（近期任务 + DDL 倒计时，零重复） */
 .hub-grid {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 10px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
   margin-bottom: 18px;
 }
 
@@ -1369,12 +1414,12 @@ html, body {
   .main-content { padding: 14px 12px 36px; }
   .grid-2, .grid-3, .form-row { grid-template-columns: 1fr; }
   .grid-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
-  .hub-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin-bottom: 16px; }
-  .hub-tile { padding: 9px 7px; gap: 5px; }
-  .hub-tile-icon { font-size: 15px; }
-  .hub-tile-count { font-size: 17px; }
-  .hub-tile-label { font-size: 11.5px; }
-  .hub-tile-hint { display: none; }
+  .hub-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-bottom: 16px; }
+  .hub-tile { padding: 11px 12px; gap: 6px; }
+  .hub-tile-icon { font-size: 17px; }
+  .hub-tile-count { font-size: 20px; }
+  .hub-tile-label { font-size: 13px; }
+  .hub-tile-hint { display: inline; }
   .filter-bar {
     flex-wrap: nowrap;
     overflow-x: auto;

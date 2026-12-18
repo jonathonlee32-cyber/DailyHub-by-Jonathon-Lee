@@ -12,7 +12,7 @@ fn app_info(app: AppHandle) -> Result<Value, String> {
     let data_file = storage::resolve_data_file(&app)?;
     Ok(json!({
         "app": "DailyHub",
-        "version": "0.0.4",
+        "version": "0.0.5",
         "publisher": "Jonathon Lee",
         "runtime": "tauri-2",
         "platform": std::env::consts::OS,

@@ -298,10 +298,11 @@ function renderSyncBadge() {
 function renderDashboard(container) {
   const tasks = state.data.tasks;
   const activeTasks = tasks.filter((t) => t.status !== 'done');
-  const unreadPapers = state.data.papers.filter((p) => p.status !== 'done');
   const upcomingDeadlines = collectUpcomingDeadlines();
-  const today = todayStr();
-  const todayEventsCount = tasks.filter((t) => t.dueDate === today && t.status !== 'done').length;
+
+  if (state.dashboardTab !== 'tasks' && state.dashboardTab !== 'deadlines') {
+    state.dashboardTab = 'tasks';
+  }
 
   const sortedActive = [...activeTasks].sort((a, b) => {
     const da = a.dueDate || '9999-12-31';
@@ -309,16 +310,10 @@ function renderDashboard(container) {
     return da.localeCompare(db);
   });
 
-  // 统一的 8 宫格功能方框（保留数字概览 + 消除所有功能重合）
+  // 今日工作台仅保留「近期任务」与「DDL 倒计时」两个核心板块（其余模块统一在左侧导航栏进入）
   const hubTiles = [
-    { key: 'tasks', mode: 'inline', icon: '📌', label: '近期任务', count: activeTasks.length, hint: '当前' },
-    { key: 'deadlines', mode: 'inline', icon: '⏳', label: 'DDL 倒计时', count: upcomingDeadlines.length, hint: '查看' },
-    { key: 'quickIdea', mode: 'inline', icon: '💡', label: '灵感 Idea', count: state.data.ideas.length, hint: '速记' },
-    { key: 'projects', mode: 'route', icon: '🧭', label: '项目课题', count: state.data.projects.length, hint: '进入 →' },
-    { key: 'calendar', mode: 'route', icon: '📅', label: '日历视图', count: todayEventsCount, hint: '今日' },
-    { key: 'papers', mode: 'route', icon: '📄', label: '待读论文', count: unreadPapers.length, hint: '进入 →' },
-    { key: 'playbooks', mode: 'route', icon: '📋', label: '经验流程', count: state.data.playbooks.length, hint: '进入 →' },
-    { key: 'prompts', mode: 'route', icon: '✨', label: '提示词库', count: state.data.prompts.length, hint: '进入 →' }
+    { key: 'tasks', icon: '📌', label: '近期任务', count: activeTasks.length, hint: '点击查看' },
+    { key: 'deadlines', icon: '⏳', label: 'DDL 倒计时', count: upcomingDeadlines.length, hint: '点击查看' }
   ];
 
   let tabContentHtml = '';
@@ -332,10 +327,10 @@ function renderDashboard(container) {
         </div>
       </div>
       <div class="task-list">
-        ${sortedActive.length ? sortedActive.slice(0, 6).map(renderTaskRowHtml).join('') : '<div class="empty-state">所有任务都已完成，干得漂亮！</div>'}
+        ${sortedActive.length ? sortedActive.slice(0, 8).map(renderTaskRowHtml).join('') : '<div class="empty-state">所有任务都已完成，干得漂亮！</div>'}
       </div>
     `;
-  } else if (state.dashboardTab === 'deadlines') {
+  } else {
     tabContentHtml = `
       <div class="section-header">
         <h2 class="section-title">⏳ 关键 DDL 倒计时</h2>
@@ -365,45 +360,22 @@ function renderDashboard(container) {
           : '<div class="empty-state">暂无近期 DDL</div>'}
       </div>
     `;
-  } else {
-    tabContentHtml = `
-      <div class="card">
-        <div class="section-header" style="margin-bottom:10px;">
-          <h2 class="section-title">💡 随手记一个 Idea</h2>
-          <button class="btn btn-sm" id="dash-go-ideas">全部 Idea</button>
-        </div>
-        <form id="quick-idea-form">
-          <div class="form-group" style="margin-bottom:8px;">
-            <input class="form-input" name="title" placeholder="例如：端侧视觉 Token 剪枝思路 / 乐团新曲目编排..." required />
-          </div>
-          <div class="form-group" style="margin-bottom:8px;">
-            <textarea class="form-textarea" name="content" style="min-height:70px;" placeholder="补充几句想法（可选）"></textarea>
-          </div>
-          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
-            <select class="form-select" name="areaId" style="width:auto;flex:1;">
-              ${state.data.areas.map((a) => `<option value="${escapeHtml(a.id)}">${escapeHtml(a.icon)} ${escapeHtml(a.name)}</option>`).join('')}
-            </select>
-            <button type="submit" class="btn btn-primary btn-sm">存入 Idea</button>
-          </div>
-        </form>
-      </div>
-    `;
   }
 
   container.innerHTML = `
     <div class="hub-grid">
       ${hubTiles
         .map((tile) => {
-          const isActive = tile.mode === 'inline' && state.dashboardTab === tile.key;
+          const isActive = state.dashboardTab === tile.key;
           return `
-            <button type="button" class="hub-tile ${isActive ? 'active' : ''}" data-hub-mode="${tile.mode}" data-hub-key="${tile.key}">
+            <button type="button" class="hub-tile ${isActive ? 'active' : ''}" data-hub-key="${tile.key}">
               <div class="hub-tile-top">
                 <span class="hub-tile-icon">${tile.icon}</span>
                 <span class="hub-tile-count">${tile.count}</span>
               </div>
               <div class="hub-tile-bottom">
                 <span class="hub-tile-label">${tile.label}</span>
-                <span class="hub-tile-hint">${isActive ? '展开中' : tile.hint}</span>
+                <span class="hub-tile-hint">${isActive ? '当前展开' : tile.hint}</span>
               </div>
             </button>
           `;
@@ -418,20 +390,13 @@ function renderDashboard(container) {
 
   container.querySelectorAll('.hub-tile').forEach((btn) => {
     btn.addEventListener('click', () => {
-      const mode = btn.dataset.hubMode;
-      const key = btn.dataset.hubKey;
-      if (mode === 'inline') {
-        state.dashboardTab = key;
-        renderAll();
-      } else {
-        navigateTo(key, { resetArea: true });
-      }
+      state.dashboardTab = btn.dataset.hubKey;
+      renderAll();
     });
   });
 
   container.querySelector('#dash-go-tasks')?.addEventListener('click', () => navigateTo('tasks', { resetArea: true }));
   container.querySelector('#dash-go-projects')?.addEventListener('click', () => navigateTo('projects', { resetArea: true }));
-  container.querySelector('#dash-go-ideas')?.addEventListener('click', () => navigateTo('ideas', { resetArea: true }));
   container.querySelector('#dash-add-task')?.addEventListener('click', () => openTaskModal());
 
   container.querySelectorAll('.countdown-card').forEach((card) => {
@@ -442,23 +407,6 @@ function renderDashboard(container) {
         navigateTo('projects', { resetArea: true });
       }
     });
-  });
-
-  container.querySelector('#quick-idea-form')?.addEventListener('submit', async (e) => {
-    e.preventDefault();
-    const fd = new FormData(e.target);
-    state.data.ideas.unshift({
-      id: uid('idea'),
-      title: String(fd.get('title')).trim(),
-      content: String(fd.get('content')).trim(),
-      areaId: String(fd.get('areaId')),
-      tags: [],
-      createdAt: new Date().toISOString(),
-      convertedTaskId: null
-    });
-    await persist();
-    toast('Idea 已保存');
-    renderAll();
   });
 }
 
@@ -682,7 +630,10 @@ function renderProjects(container) {
           )
           .join('')}
       </div>
-      <button class="btn btn-primary btn-sm" id="btn-new-project">+ 新建项目 / 课题</button>
+      <div style="display:flex;gap:6px;flex-shrink:0;">
+        <button class="btn btn-sm" id="btn-proj-manage-areas">管理领域</button>
+        <button class="btn btn-primary btn-sm" id="btn-new-project">+ 新建项目 / 课题</button>
+      </div>
     </div>
 
     <div class="grid-2">
@@ -705,9 +656,9 @@ function renderProjects(container) {
                       <div class="project-short">${escapeHtml(p.shortName)}</div>
                       <div class="project-long">${escapeHtml(p.title)}</div>
                     </div>
-                    <div style="display:flex;gap:4px;">
+                    <div style="display:flex;gap:4px;flex-shrink:0;">
                       <button class="btn btn-ghost btn-sm" data-edit-proj="${escapeHtml(p.id)}">编辑</button>
-                      <button class="btn btn-ghost btn-sm" data-del-proj="${escapeHtml(p.id)}">删除</button>
+                      <button class="btn btn-danger btn-sm" data-del-proj="${escapeHtml(p.id)}">删除</button>
                     </div>
                   </div>
 
@@ -768,6 +719,7 @@ function renderProjects(container) {
     });
   });
 
+  container.querySelector('#btn-proj-manage-areas')?.addEventListener('click', () => openManageAreasModal());
   container.querySelector('#btn-new-project')?.addEventListener('click', () => openProjectModal());
 
   container.querySelectorAll('[data-edit-proj]').forEach((btn) => {
@@ -778,12 +730,21 @@ function renderProjects(container) {
   });
 
   container.querySelectorAll('[data-del-proj]').forEach((btn) => {
-    btn.addEventListener('click', async () => {
-      if (!confirm('确认删除该项目吗？（关联任务将保留）')) return;
-      state.data.projects = state.data.projects.filter((p) => p.id !== btn.dataset.delProj);
-      await persist();
-      toast('项目已删除');
-      renderAll();
+    btn.addEventListener('click', () => {
+      const p = getProjectById(state.data, btn.dataset.delProj);
+      openConfirmModal(
+        '删除项目 / 课题',
+        `确认删除「${p?.shortName || '该项目'}」吗？关联的任务不会被删除，仅解除项目绑定。`,
+        async () => {
+          state.data.projects = state.data.projects.filter((x) => x.id !== btn.dataset.delProj);
+          state.data.tasks.forEach((t) => {
+            if (t.projectId === btn.dataset.delProj) t.projectId = '';
+          });
+          await persist();
+          toast('项目已删除');
+          renderAll();
+        }
+      );
     });
   });
 
@@ -1460,6 +1421,163 @@ function openModal(title, html) {
 
 function closeModal() {
   document.getElementById('modal-overlay').classList.add('hidden');
+}
+
+function openConfirmModal(title, message, onConfirm) {
+  openModal(
+    title,
+    `
+    <div style="font-size:13.5px;color:var(--text-secondary);line-height:1.6;">${escapeHtml(message)}</div>
+    <div class="form-actions">
+      <button type="button" class="btn" id="btn-confirm-cancel">取消</button>
+      <button type="button" class="btn btn-danger" id="btn-confirm-ok">确认删除</button>
+    </div>
+  `
+  );
+  document.getElementById('btn-confirm-cancel')?.addEventListener('click', closeModal);
+  document.getElementById('btn-confirm-ok')?.addEventListener('click', async () => {
+    closeModal();
+    await onConfirm();
+  });
+}
+
+function openAreaModal(existing = null) {
+  const a = existing || { name: '', icon: '📌', color: '#2563eb', description: '' };
+  const presetColors = ['#2563eb', '#0d9488', '#7c3aed', '#d97706', '#e11d48', '#475569', '#059669', '#db2777'];
+  openModal(
+    existing ? '编辑领域 Area' : '新建领域 Area',
+    `
+    <form id="area-form">
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label">领域名称 *</label>
+          <input class="form-input" name="name" value="${escapeHtml(a.name)}" placeholder="例如：竞赛与项目 / 社团活动" required />
+        </div>
+        <div class="form-group">
+          <label class="form-label">图标（Emoji）</label>
+          <input class="form-input" name="icon" value="${escapeHtml(a.icon || '📌')}" maxlength="4" />
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">代表色</label>
+        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+          <input type="color" id="area-color-input" name="color" value="${escapeHtml(a.color || '#2563eb')}" style="width:40px;height:32px;border:1px solid var(--border);border-radius:6px;padding:2px;cursor:pointer;" />
+          ${presetColors
+            .map(
+              (c) =>
+                `<button type="button" data-preset-color="${c}" style="width:24px;height:24px;border-radius:50%;border:2px solid var(--border);background:${c};cursor:pointer;"></button>`
+            )
+            .join('')}
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">简介（可选）</label>
+        <input class="form-input" name="description" value="${escapeHtml(a.description || '')}" placeholder="简要说明该领域包含的事务" />
+      </div>
+
+      <div class="form-actions">
+        <button type="button" class="btn" id="btn-cancel-modal">取消</button>
+        <button type="submit" class="btn btn-primary">${existing ? '保存修改' : '创建领域'}</button>
+      </div>
+    </form>
+  `
+  );
+
+  document.querySelectorAll('[data-preset-color]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      document.getElementById('area-color-input').value = btn.dataset.presetColor;
+    });
+  });
+  document.getElementById('btn-cancel-modal')?.addEventListener('click', closeModal);
+  document.getElementById('area-form')?.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const fd = new FormData(e.target);
+    const payload = {
+      name: String(fd.get('name')).trim(),
+      icon: String(fd.get('icon') || '📌').trim() || '📌',
+      color: String(fd.get('color') || '#2563eb'),
+      description: String(fd.get('description') || '').trim()
+    };
+    if (existing) {
+      Object.assign(existing, payload);
+    } else {
+      state.data.areas.push({ id: uid('area'), ...payload });
+    }
+    await persist();
+    closeModal();
+    toast(existing ? '领域已更新' : '领域已创建');
+    renderAll();
+  });
+}
+
+function openManageAreasModal() {
+  openModal(
+    '管理领域 Area',
+    `
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+      <span style="font-size:12.5px;color:var(--text-secondary);">共 ${state.data.areas.length} 个领域（删除领域不会删除已有任务或项目）</span>
+      <button type="button" class="btn btn-primary btn-sm" id="btn-modal-add-area">+ 新建领域</button>
+    </div>
+    <div style="display:flex;flex-direction:column;gap:8px;">
+      ${state.data.areas.length
+        ? state.data.areas
+            .map((a) => {
+              const projCount = state.data.projects.filter((p) => p.areaId === a.id).length;
+              const taskCount = state.data.tasks.filter((t) => t.areaId === a.id).length;
+              return `
+                <div class="area-manage-row">
+                  <div style="display:flex;align-items:center;gap:8px;min-width:0;">
+                    <span class="area-dot" style="background:${escapeHtml(a.color)};width:10px;height:10px;"></span>
+                    <div style="min-width:0;">
+                      <div style="font-weight:600;font-size:13.5px;">${escapeHtml(a.icon)} ${escapeHtml(a.name)}</div>
+                      <div style="font-size:11.5px;color:var(--text-muted);">项目 ${projCount} · 任务 ${taskCount}</div>
+                    </div>
+                  </div>
+                  <div style="display:flex;gap:6px;flex-shrink:0;">
+                    <button type="button" class="btn btn-sm" data-manage-edit-area="${escapeHtml(a.id)}">编辑</button>
+                    <button type="button" class="btn btn-danger btn-sm" data-manage-del-area="${escapeHtml(a.id)}">删除</button>
+                  </div>
+                </div>
+              `;
+            })
+            .join('')
+        : '<div class="empty-state">暂无领域，点击右上角新建</div>'}
+    </div>
+  `
+  );
+
+  document.getElementById('btn-modal-add-area')?.addEventListener('click', () => openAreaModal());
+  document.querySelectorAll('[data-manage-edit-area]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const area = state.data.areas.find((x) => x.id === btn.dataset.manageEditArea);
+      if (area) openAreaModal(area);
+    });
+  });
+  document.querySelectorAll('[data-manage-del-area]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const areaId = btn.dataset.manageDelArea;
+      const area = state.data.areas.find((x) => x.id === areaId);
+      openConfirmModal(
+        '删除领域 Area',
+        `确认删除领域「${area?.name || ''}」吗？该领域下的项目和任务将被保留并归入“未分类”。`,
+        async () => {
+          state.data.areas = state.data.areas.filter((x) => x.id !== areaId);
+          state.data.projects.forEach((p) => {
+            if (p.areaId === areaId) p.areaId = '';
+          });
+          state.data.tasks.forEach((t) => {
+            if (t.areaId === areaId) t.areaId = '';
+          });
+          if (state.filterAreaId === areaId) state.filterAreaId = 'all';
+          await persist();
+          toast('领域已删除');
+          renderAll();
+        }
+      );
+    });
+  });
 }
 
 function openTaskModal(existingTask = null, defaults = {}) {
@@ -2237,6 +2355,14 @@ async function init() {
   document.getElementById('btn-quick-task')?.addEventListener('click', () => {
     closeMobileSidebar();
     openTaskModal();
+  });
+  document.getElementById('btn-add-area')?.addEventListener('click', () => {
+    closeMobileSidebar();
+    openAreaModal();
+  });
+  document.getElementById('btn-manage-areas')?.addEventListener('click', () => {
+    closeMobileSidebar();
+    openManageAreasModal();
   });
   document.getElementById('btn-sync-modal')?.addEventListener('click', () => {
     closeMobileSidebar();

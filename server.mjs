@@ -87,7 +87,7 @@ const server = http.createServer(async (req, res) => {
       return sendJson(res, 200, {
         ok: true,
         app: 'DailyHub',
-        version: '0.0.4',
+        version: '0.0.5',
         platform: process.platform,
         dataFile: DATA_FILE
       });
@@ -156,7 +156,7 @@ server.on('error', (err) => {
 
 server.listen(PORT, HOST, () => {
   const url = `http://${HOST}:${PORT}`;
-  console.log(`\n  DailyHub v0.0.4 已启动（本地优先 Web 预览模式）`);
+  console.log(`\n  DailyHub v0.0.5 已启动（本地优先 Web 预览模式）`);
   console.log(`  访问地址: ${url}`);
   console.log(`  数据文件: ${DATA_FILE}\n`);
 
